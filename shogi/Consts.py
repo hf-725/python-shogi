@@ -1,4 +1,11 @@
 # -*- coding: utf-8 -*-
+from enum import Enum
+
+
+class _Color(Enum):
+    BLACK = 0  # 先手
+    WHITE = 1  # 後手
+
 
 COLORS = [BLACK, WHITE] = range(2)
 

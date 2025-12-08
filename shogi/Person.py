@@ -468,7 +468,7 @@ NAMES_OF_LADIES_PROFESSIONAL_PLAYERS = [
 
 class Name:
     @staticmethod
-    def normalize(name):
+    def normalize(name: str | None):
         if name is None:
             return None
         name = name.translate(
@@ -483,11 +483,11 @@ class Name:
         return name
 
     @staticmethod
-    def is_professional(name):
+    def is_professional(name: str):
         normalized = Name.normalize(name)
         return normalized in NAMES_OF_PROFESSIONAL_PLAYERS
 
     @staticmethod
-    def is_ladies_professional(name):
+    def is_ladies_professional(name: str):
         normalized = Name.normalize(name)
         return normalized in NAMES_OF_LADIES_PROFESSIONAL_PLAYERS

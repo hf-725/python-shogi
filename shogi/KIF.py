@@ -42,7 +42,7 @@ class Parser:
         r"\A *[0-9]+\s+(中断|投了|持将棋|先日手|詰み|切れ負け|反則勝ち|反則負け|(([１２３４５６７８９])([零一二三四五六七八九])|同　)([歩香桂銀金角飛玉と杏圭全馬龍])(打|(成?)\(([0-9])([0-9])\)))\s*(\([ /:0-9]+\))?\s*\Z"
     )
 
-    HANDYCAP_SFENS = {
+    HANDYCAP_SFENS: dict[str, str | None] = {
         "平手": shogi.STARTING_SFEN,
         "香落ち": "lnsgkgsn1/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL w - 1",
         "右香落ち": "1nsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL w - 1",
@@ -63,7 +63,7 @@ class Parser:
     RESULT_RE = re.compile(r"　*まで(\d+)手で((先|下|後|上)手の勝ち|千日手|持将棋|中断)")
 
     @staticmethod
-    def parse_file(path):
+    def parse_file(path: str):
         prefix, ext = os.path.splitext(path)
         for enc in ["cp932", "utf-8-sig"]:
             try:
@@ -74,11 +74,11 @@ class Parser:
         return None
 
     @staticmethod
-    def parse_pieces_in_hand(target):
+    def parse_pieces_in_hand(target: str):
         if target == "なし":  # None in japanese
             return ordered_dict()
 
-        result = ordered_dict()
+        result: dict[int, int] = ordered_dict()
         for item in target.replace(" ", "　").split("　"):
             if len(item) == 1:
                 result[shogi.PIECE_JAPANESE_SYMBOLS.index(item)] = 1
@@ -93,7 +93,7 @@ class Parser:
         return result
 
     @staticmethod
-    def parse_board_line(line):
+    def parse_board_line(line: str):
         board_line = line.split("|")[1].replace(" ", "")
         line_sfen = ""
         square_skip = 0
@@ -130,7 +130,7 @@ class Parser:
         return line_sfen
 
     @staticmethod
-    def complete_custom_sfen(board, pieces_in_hand, turn):
+    def complete_custom_sfen(board: str, pieces_in_hand: list[dict[int, int]], turn: int):
         if turn == shogi.BLACK:
             turn_str = "b"
         else:
@@ -160,7 +160,7 @@ class Parser:
         return sfen
 
     @staticmethod
-    def parse_move_str(line, last_to_square):
+    def parse_move_str(line: str, last_to_square: int | None):
         # Normalize king/promoted kanji
         line = line.replace("王", "玉")
         line = line.replace("竜", "龍")
@@ -205,14 +205,14 @@ class Parser:
         return (None, last_to_square, None)
 
     @staticmethod
-    def parse_str(kif_str):  # noqa: C901
+    def parse_str(kif_str: str):  # noqa: C901
         line_no = 1
 
-        names = [None, None]
-        pieces_in_hand = [ordered_dict(), ordered_dict()]
+        names: list[str | None] = [None, None]
+        pieces_in_hand: list[dict[int, int]] = [ordered_dict(), ordered_dict()]
         current_turn = shogi.BLACK
         sfen = shogi.STARTING_SFEN
-        moves = []
+        moves: list[str] = []
         last_to_square = None
         win = None
         custom_sfen = False
@@ -289,7 +289,7 @@ class Parser:
         if len(sfen.split(" ")) == 1:
             sfen = Parser.complete_custom_sfen(sfen, pieces_in_hand, current_turn)
 
-        summary = {"names": names, "sfen": sfen, "moves": moves, "win": win}
+        summary: dict[str, object] = {"names": names, "sfen": sfen, "moves": moves, "win": win}
 
         # NOTE: for the same interface with CSA parser
         return [summary]
@@ -304,8 +304,8 @@ class Exporter:
     JAPANESE_NUMBER = "一二三四五六七八九"
 
     @staticmethod
-    def kif(sfen_summary):
-        names = sfen_summary["names"]
+    def kif(sfen_summary: dict[str, object]):
+        names: list[str | None] = sfen_summary["names"]
         kif = ""
         kif += "開始日時： \r\n"
         kif = kif + "終了日時： \r\n"
@@ -314,10 +314,10 @@ class Exporter:
         kif += f"後手：{names[shogi.WHITE]}\r\n"
         kif += "手数----指手---------消費時間-- \r\n"
 
-        sfen = sfen_summary["sfen"]
+        sfen: str = sfen_summary["sfen"]
         board = shogi.Board(sfen)
 
-        moves = sfen_summary["moves"]
+        moves: list[str] = sfen_summary["moves"]
         for i, move in enumerate(moves):
             kif += f"{i+1} {Exporter.kif_move_from(move, board)} \r\n"
             board.push_usi(move)
@@ -336,7 +336,7 @@ class Exporter:
         return kif
 
     @staticmethod
-    def kif_move_from(sfen_move, board):
+    def kif_move_from(sfen_move: str, board: shogi.Board):
         to_x = int(sfen_move[2])
         to_x_full_width_number = Exporter.FULL_WIDTH_NUMBER[to_x - 1]
         to_y = Exporter.number_from(sfen_move[3])
@@ -353,5 +353,5 @@ class Exporter:
         return f"{to_x_full_width_number}{to_y_japanese_number}{piece_name}{promoted}({from_x}{from_y})"
 
     @staticmethod
-    def number_from(alphabet):
+    def number_from(alphabet: str):
         return {"a": 1, "b": 2, "c": 3, "d": 4, "e": 5, "f": 6, "g": 7, "h": 8, "i": 9}[alphabet]

@@ -30,17 +30,25 @@ class Move(object):
     Null moves are supported.
     """
 
-    def __init__(self, from_square, to_square, promotion=False, drop_piece_type=None):
+    def __init__(
+        self,
+        from_square: int | None,
+        to_square: int | None,
+        promotion: bool = False,
+        drop_piece_type: int | None = None,
+    ):
         # if from_square is None, it's a drop and
+
         self.from_square = from_square
         self.to_square = to_square
-        if from_square is None and to_square is not None:
+
+        if from_square is None:
             if drop_piece_type is None:
                 raise ValueError("Drop piece type must be set.")
             if promotion:
                 raise ValueError("Cannot set promoted piece.")
             self.promotion = False
-            self.drop_piece_type = drop_piece_type
+            self.drop_piece_type: int | None = drop_piece_type
         else:
             self.promotion = promotion
             if drop_piece_type:
@@ -55,9 +63,17 @@ class Move(object):
         """
         if self:
             if self.drop_piece_type:
-                return "{0}*{1}".format(PIECE_SYMBOLS[self.drop_piece_type].upper(), SQUARE_NAMES[self.to_square])
+                if self.to_square is None:
+                    raise ValueError("To square must be set for drop moves.")
+                return "{0}*{1}".format(
+                    PIECE_SYMBOLS[self.drop_piece_type].upper(), SQUARE_NAMES[self.to_square]
+                )  # noqa: E501
             else:
-                return SQUARE_NAMES[self.from_square] + SQUARE_NAMES[self.to_square] + ("+" if self.promotion else "")
+                if self.from_square is None or self.to_square is None:
+                    raise ValueError("From and To squares must be set for normal moves.")  # noqa: E501
+                return (
+                    SQUARE_NAMES[self.from_square] + SQUARE_NAMES[self.to_square] + ("+" if self.promotion else "")
+                )  # noqa: E501
         else:
             return "0000"
 
@@ -67,7 +83,7 @@ class Move(object):
     def __nonzero__(self):
         return (self.from_square or self.to_square) is not None
 
-    def __eq__(self, other):
+    def __eq__(self, other: "Move"):
         try:
             return (
                 self.from_square == other.from_square
@@ -78,7 +94,7 @@ class Move(object):
         except AttributeError:
             return False
 
-    def __ne__(self, other):
+    def __ne__(self, other: "Move"):
         return not self.__eq__(other)
 
     def __repr__(self):
@@ -90,13 +106,17 @@ class Move(object):
     def __hash__(self):
         # 7 bit is enough to represent 81 patterns
         if self.drop_piece_type is None:
+            if self.to_square is None or self.from_square is None:
+                raise ValueError("To and From squares must be set for normal moves.")
             return self.to_square | self.from_square << 7 | self.promotion << 14
         else:
             # drop piece
+            if self.to_square is None:
+                raise ValueError("To square must be set for drop moves.")
             return self.to_square | (81 + self.drop_piece_type) << 7
 
     @classmethod
-    def from_usi(cls, usi):
+    def from_usi(cls, usi: str):
         """
         Parses an USI string.
         Raises `ValueError` if the USI string is invalid.
@@ -124,4 +144,4 @@ class Move(object):
         >>> bool(shogi.Move.null())
         False
         """
-        return cls(None, None, NONE)
+        return cls(None, None, bool(NONE))

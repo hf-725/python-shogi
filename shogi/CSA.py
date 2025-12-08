@@ -153,20 +153,20 @@ SERVER_MESSAGES = [
 
 class Parser:
     @staticmethod
-    def parse_file(path):
+    def parse_file(path: str):
         with open(path) as f:
             return Parser.parse_str(f.read())
 
     @staticmethod
-    def parse_str(csa_str):  # noqa: C901
+    def parse_str(csa_str: str):  # noqa: C901
         line_no = 1
 
         sfen = None
         board = None
-        position_lines = []
+        position_lines: list[str] = []
         names = [None, None]
         current_turn_str = None
-        moves = []
+        moves: list[str] = []
         lose_color = None
         for line in csa_str.split("\n"):
             if line == "":
@@ -225,12 +225,12 @@ class Parser:
         else:
             win = "-"
 
-        summary = {"names": names, "sfen": sfen, "moves": moves, "win": win}
+        summary: dict[str, object] = {"names": names, "sfen": sfen, "moves": moves, "win": win}
         # NOTE: for future support of multiple matches
         return [summary]
 
     @staticmethod
-    def parse_move_str(move_str, board):
+    def parse_move_str(move_str: str, board: shogi.Board):
         color = COLOR_SYMBOLS.index(move_str[0])
         from_str = move_str[1:3]
         to_str = move_str[3:5]
@@ -252,7 +252,7 @@ class Parser:
             return (color, shogi.SQUARE_NAMES[from_square] + shogi.SQUARE_NAMES[to_square] + ("+" if promotion else ""))
 
     @staticmethod
-    def parse_position(position_block_lines):
+    def parse_position(position_block_lines: list[str]):
         # ex.) P1-KY-KE-GI-KI-OU-KI-GI-KE-KY
         # ex.) PI82HI22KA
         position = {
