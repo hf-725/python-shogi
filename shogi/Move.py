@@ -5,8 +5,10 @@
 #       and opposite direction of files and ranks like '9i'.
 #       We use chess style notation internally, but exports it with this table.
 
-from .Consts import NONE
-from .Piece import PIECE_SYMBOLS, Piece
+from dataclasses import dataclass
+
+from .Consts import NONE, PieceType, Square
+from .Piece import PIECE_SYMBOLS, Piece, _Piece
 
 # fmt: off
 SQUARE_NAMES = [
@@ -21,6 +23,103 @@ SQUARE_NAMES = [
     "9i", "8i", "7i", "6i", "5i", "4i", "3i", "2i", "1i",
 ]
 # fmt: on
+
+
+@dataclass(frozen=True)
+class _Move:
+    """
+    Represents a move from a square to a square and possibly the promotion piece
+    type.
+    Null moves are supported.
+
+    Attributes:
+        from_square (Square | None)
+        to_square (Square | None)
+        promotion (bool | None) : whether the piece will be promoted.
+        drop_piece_type ()
+    """
+
+    from_square: Square | None
+    to_square: Square | None
+    promotion: bool = False
+    drop_piece_type: PieceType | None = None
+
+    def __post_init__(self):
+        if self.from_square is None:
+            if self.drop_piece_type is None:
+                raise ValueError("Drop piece type must be set.")
+            if self.promotion:
+                raise ValueError("Cannot set promoted piece.")
+        else:
+            if self.drop_piece_type is not None:
+                raise ValueError("Drop piece type must not be set.")
+
+    def usi(self):
+        """
+        Gets an USI string for the move.
+        For example a move from 7A to 8A would be `7a8a` or `7a8a+` if it is
+        a promotion.
+        """
+        if self:
+            if self.drop_piece_type:
+                if self.to_square is None:
+                    raise ValueError("To square must be set for drop moves.")
+
+                piece_str = self.drop_piece_type.symbol.upper()
+                to_square_usi = self.to_square.to_usi()
+
+                return f"{piece_str}*{to_square_usi}"
+            else:
+                if self.from_square is None or self.to_square is None:
+                    raise ValueError("From and To squares must be set for normal moves.")
+
+                from_square_usi = self.from_square.to_usi()
+                to_square_usi = self.to_square.to_usi()
+                promotion = "+" if self.promotion else ""
+
+                return f"{from_square_usi}{to_square_usi}{promotion}"
+        else:
+            return "0000"
+
+    def __bool__(self):
+        return not bool(self.from_square is None and self.to_square is None)
+
+    def __repr__(self):
+        return f"Move.from_usi({self.usi()})"
+
+    def __str__(self):
+        return self.usi()
+
+    @classmethod
+    def from_usi(cls, usi: str):
+        """
+        Parses an USI string.
+        Raises `ValueError` if the USI string is invalid.
+        """
+        if usi == "0000":
+            return cls.null()
+        elif len(usi) == 4:
+            if usi[1] == "*":
+                piece = _Piece.from_symbol(usi[0])
+                return cls(None, Square.from_usi(usi[2:4]), False, piece.piece_type)
+            else:
+                return cls(Square.from_usi(usi[0:2]), Square.from_usi(usi[2:4]))
+        elif len(usi) == 5 and usi[4] == "+":
+            return cls(Square.from_usi(usi[0:2]), Square.from_usi(usi[2:4]), True)
+        else:
+            raise ValueError("expected usi string to be of length 4 or 5")
+
+    @classmethod
+    def null(cls):
+        """
+        Gets a null move.
+        A null move just passes the turn to the other side (and possibly
+        forfeits en-passant capturing). Null moves evaluate to `False` in
+        boolean contexts.
+        >>> bool(shogi.Move.null())
+        False
+        """
+        return cls(None, None)
 
 
 class Move(object):
